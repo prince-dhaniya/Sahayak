@@ -413,7 +413,7 @@ export default function Dashboard() {
           <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '18px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a', fontWeight: 700 }}>Profile Details</h3>
-              <Link to="/onboarding" style={{ fontSize: '0.78rem', color: '#059669', fontWeight: 600, textDecoration: 'none' }}>Edit</Link>
+              <Link to="/onboarding?edit=true" style={{ fontSize: '0.78rem', color: '#059669', fontWeight: 600, textDecoration: 'none' }}>Edit</Link>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.85rem' }}>
               <div><span style={{ color: '#64748b' }}>Name:</span> <strong>{user.name}</strong></div>

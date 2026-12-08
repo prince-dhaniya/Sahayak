@@ -9,7 +9,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import LocationSelector from '../components/LocationSelector';
 
@@ -60,16 +61,48 @@ export default function OnboardingPage() {
 
   const { user, completeOnboarding } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isEditMode = new URLSearchParams(location.search).get('edit') === 'true';
 
-  // If user already completed onboarding, go to dashboard
+  // Redirect if onboarding already done (unless editing profile), and pre-fill fields
   useEffect(() => {
-    if (user && user.onboardingCompleted) {
+    if (!user) return;
+
+    if (!isEditMode && user.onboardingCompleted) {
       navigate('/dashboard');
+      return;
     }
-    if (user?.name && !name) {
-      setName(user.name);
+
+    // Pre-fill existing user details
+    if (user.name) setName(user.name);
+    if (user.phone) setPhone(user.phone);
+    if (user.city) setCity(user.city);
+    if (user.locality) setLocality(user.locality);
+    if (user.address) setAddress(user.address);
+    if (user.qualification) setQualification(user.qualification);
+    if (user.emergencyContact) setEmergencyContact(user.emergencyContact);
+    if (Array.isArray(user.helpPreferences)) setHelpPreferences(user.helpPreferences);
+
+    if (isEditMode && user.role) {
+      setSelectedRole(user.role === 'admin' ? 'requester' : user.role);
+      setStep(2);
+
+      if (user.role === 'worker') {
+        api.get('/auth/me')
+          .then((res) => {
+            const hp = res.data?.helperProfile;
+            if (hp) {
+              if (hp.categories?.[0]) setOccupation(hp.categories[0]);
+              if (hp.experienceYears !== undefined) setExperienceYears(String(hp.experienceYears));
+              if (hp.priceRange?.min !== undefined) setHourlyRate(String(hp.priceRange.min));
+              if (hp.qualification) setQualification(hp.qualification);
+              if (hp.bio) setBio(hp.bio);
+            }
+          })
+          .catch(() => {});
+      }
     }
-  }, [user, navigate]);
+  }, [user, isEditMode, navigate]);
 
   // If not logged in, go to login
   useEffect(() => {
@@ -264,7 +297,14 @@ export default function OnboardingPage() {
         {/* Back + Header */}
         <div style={{ marginBottom: '24px' }}>
           <button
-            onClick={() => { setStep(1); setErrorMsg(''); }}
+            onClick={() => {
+              if (isEditMode) {
+                navigate('/dashboard');
+              } else {
+                setStep(1);
+                setErrorMsg('');
+              }
+            }}
             style={{
               background: 'none', border: 'none', color: '#059669',
               fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer',
@@ -272,10 +312,12 @@ export default function OnboardingPage() {
               alignItems: 'center', gap: '4px',
             }}
           >
-            ← Back to role selection
+            {isEditMode ? '← Back to Dashboard' : '← Back to role selection'}
           </button>
           <h1 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', margin: '0 0 6px' }}>
-            {selectedRole === 'requester' ? '👤 Complete Your Profile' : '🛠️ Set Up Your Worker Profile'}
+            {isEditMode
+              ? '✏️ Edit Your Profile'
+              : (selectedRole === 'requester' ? '👤 Complete Your Profile' : '🛠️ Set Up Your Worker Profile')}
           </h1>
           <p style={{ color: '#64748b', fontSize: '0.92rem', margin: 0 }}>
             {selectedRole === 'requester'
@@ -503,7 +545,7 @@ export default function OnboardingPage() {
                 marginTop: '6px',
               }}
             >
-              {loading ? 'Saving...' : 'Complete Profile & Continue →'}
+              {loading ? 'Saving...' : (isEditMode ? 'Save Profile Changes →' : 'Complete Profile & Continue →')}
             </button>
           </form>
         </div>

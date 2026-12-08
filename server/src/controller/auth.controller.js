@@ -498,7 +498,7 @@ export const completeOnboarding = asyncHandler(async (req, res) => {
   };
 
   if (name && name.trim()) updateData.name = name.trim();
-  if (phone && phone.trim()) updateData.phone = phone.trim();
+  if (phone !== undefined) updateData.phone = (phone || '').trim();
   if (address !== undefined) updateData.address = (address || '').trim();
   if (city && city.trim()) updateData.city = city.trim();
   if (locality !== undefined) updateData.locality = (locality || '').trim();
@@ -506,18 +506,24 @@ export const completeOnboarding = asyncHandler(async (req, res) => {
   if (emergencyContact !== undefined) updateData.emergencyContact = (emergencyContact || '').trim();
   if (helpPreferences) updateData.helpPreferences = helpPreferences;
 
-  // Auto-generate Work Authority entry
+  // Preserve existing Work Authority license number if same role, otherwise generate one
+  const existingAuth = req.user?.workAuthority;
+  const sameRole = req.user?.role === role && existingAuth?.licenseNumber;
   if (role === 'worker') {
     updateData.workAuthority = {
       idType: 'Trade License',
-      licenseNumber: `SAH-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+      licenseNumber: sameRole
+        ? existingAuth.licenseNumber
+        : `SAH-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
       issuingAuthority: 'Sahayak Verified / Skill India',
       verified: true,
     };
   } else {
     updateData.workAuthority = {
       idType: 'Civic Safety ID',
-      licenseNumber: `SAH-REQ-${Date.now().toString(36).toUpperCase().slice(-6)}`,
+      licenseNumber: sameRole
+        ? existingAuth.licenseNumber
+        : `SAH-REQ-${Date.now().toString(36).toUpperCase().slice(-6)}`,
       issuingAuthority: 'Sahayak Civic Safety Network',
       verified: true,
     };
